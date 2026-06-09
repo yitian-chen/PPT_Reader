@@ -121,20 +121,13 @@ export const PresentPage: React.FC<Props> = ({ taskId }) => {
         return html;
     };
 
-    // 构建幻灯片富文本内容：文字 + 图片识别描述
+    // 构建幻灯片富文本内容：文字 + 截图视觉分析
     const enrichedHtml = (() => {
         let html = renderMarkdown(currentSlide.content || '');
-        const images = currentSlide.images;
-        if (images && images.length > 0) {
-            const validDescriptions = images.filter(
-                (img) => img.description && !img.description.startsWith('[')
-            );
-            if (validDescriptions.length > 0) {
-                html += '<br/><br/>🖼️ <strong>图片识别内容：</strong><br/>';
-                validDescriptions.forEach((img, i) => {
-                    html += `<br/>📷 <strong>${i + 1}.</strong> ${renderMarkdown(img.description)}`;
-                });
-            }
+        const screenshot = currentSlide.screenshotDescription;
+        if (screenshot && !screenshot.startsWith('[')) {
+            html += '<br/><br/>🔮 <strong>视觉分析：</strong><br/>';
+            html += renderMarkdown(screenshot);
         }
         return html;
     })();

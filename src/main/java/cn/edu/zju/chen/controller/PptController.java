@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -34,6 +35,8 @@ public class PptController {
             @Parameter(description = "PPTX 文件") @RequestParam("file") MultipartFile file) throws IOException {
         log.info("收到文件上传: {}", file.getOriginalFilename());
 
+        // 保存原文件，后续截图渲染时需要
+        Path savedPath = pptParserService.saveFile(file);
         List<Slide> slides = pptParserService.parse(file);
 
         PptTask task = new PptTask();
@@ -41,6 +44,7 @@ public class PptController {
         task.setFilename(file.getOriginalFilename());
         task.setSlides(slides);
         task.setCreatedAt(LocalDateTime.now());
+        task.setFilePath(savedPath.toString());
 
         taskStore.save(task);
 
