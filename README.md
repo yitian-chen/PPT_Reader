@@ -4,9 +4,9 @@
 
 ## 功能特性
 
-- **PPT 解析**：上传 .pptx 文件，自动提取每页标题、正文、备注和嵌入图片
-- **图片识别**：调用 Qwen Vision API 识别 PPT 中的公式、图表、示意图，生成文字描述
-- **AI 讲解稿生成**：调用 DeepSeek 大模型，基于幻灯片内容生成自然流畅的中文讲解
+- **PPT 解析**：上传 .pptx 文件，自动提取每页标题、正文和备注
+- **截图视觉分析**：幻灯片渲染为 PNG 截图，调用 Qwen Vision API 分析公式、图表，生成可读的讲解描述
+- **AI 讲解稿生成**：调用 DeepSeek 大模型，融合视觉分析结果生成自然流畅的中文讲解
 - **语音合成**：通过 Microsoft Edge TTS 将讲解稿转为 MP3 音频，支持在线播放
 - **逐页联动**：幻灯片、讲解文字、语音播报三者同步联动
 
@@ -16,10 +16,11 @@
 |---|---|
 | 前端 | React 18 + Vite + TypeScript |
 | 后端 | Spring Boot 3.3 + Java 17 |
-| PPT 解析 | Apache POI (XSLF) |
+| PPT 解析 | Apache POI (XSLF + scratchpad) |
+| 截图渲染 | POI Graphics2D → PNG |
 | AI 文本生成 | DeepSeek API (`deepseek-v4-flash`) |
 | 语音合成 | Microsoft Edge TTS |
-| 图片识别 | Qwen Vision API (`qwen3.6-flash`) |
+| 截图分析 | Qwen Vision API (`qwen3.6-flash`) |
 | API 文档 | Knife4j (OpenAPI 3) |
 | 构建工具 | Maven (后端) + npm (前端) |
 
@@ -35,7 +36,8 @@
 │            Backend (Spring Boot)             │
 │                                              │
 │  Controller → Service → POIParser  (.pptx)   │
-│                      → ImageRecognition (图片)│
+│                      → SlideRender   (截图)   │
+│                      → VisionAPI     (分析)   │
 │                      → DeepSeekClient (讲解)  │
 │                      → EdgeTTSClient  (语音)  │
 └──────────────────────────────────────────────┘
@@ -86,7 +88,7 @@ npm run dev
 |---|---|---|
 | POST | `/api/ppt/upload` | 上传 PPTX 文件（multipart/form-data），返回任务 ID 及幻灯片列表 |
 | GET | `/api/ppt/{id}/slides` | 获取已解析的幻灯片（标题、正文、备注） |
-| POST | `/api/ppt/{id}/narrate` | 生成 AI 讲解稿，返回完整讲解文本及每页讲解片段 |
+| POST | `/api/ppt/{id}/narrate?vision=true` | 生成 AI 讲解稿（vision=false 跳过截图分析） |
 | GET | `/api/ppt/{id}/audio` | 获取合成的语音文件（audio/mpeg） |
 
 ### 数据模型
@@ -98,13 +100,7 @@ npm run dev
   "title": "幻灯片标题",
   "content": "正文内容",
   "notes": "备注内容",
-  "images": [
-    {
-      "imageId": "slide0_img0",
-      "mimeType": "image/png",
-      "description": "图中展示了一个神经网络的架构图..."
-    }
-  ]
+  "screenshotDescription": "这页幻灯片包含...其中公式 E=mc² 表示..."
 }
 ```
 
@@ -127,12 +123,13 @@ PPT Reader/
 │   ├── service/
 │   │   ├── PptParserService.java
 │   │   ├── DeepSeekService.java
-│   │   ├── EdgeTTSService.java
+│   │   ├── EdgeTtsService.java
 │   │   └── ImageRecognitionService.java
 │   └── model/
 │       ├── Slide.java
-│       ├── SlideImage.java
-│       └── Narration.java
+│       ├── PptTask.java
+│       ├── Narration.java
+│       └── ApiResponse.java
 ├── src/main/resources/
 │   └── application.properties
 ├── frontend/                          # React 前端

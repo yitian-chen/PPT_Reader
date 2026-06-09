@@ -21,4 +21,7 @@ public class PptTask {
 
     @Schema(description = "创建时间")
     private LocalDateTime createdAt;
+
+    @Schema(description = "PPTX 文件本地保存路径")
+    private String filePath;
 }

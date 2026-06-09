@@ -106,15 +106,10 @@ public class DeepSeekService {
             sb.append("正文：").append(nullToEmpty(slide.getContent())).append("\n");
             sb.append("备注：").append(nullToEmpty(slide.getNotes())).append("\n");
 
-            // 图片描述
-            if (slide.getImages() != null) {
-                for (int j = 0; j < slide.getImages().size(); j++) {
-                    var img = slide.getImages().get(j);
-                    if (img.getDescription() != null && !img.getDescription().isBlank()) {
-                        sb.append("图片 ").append(j + 1).append(" 的内容：")
-                          .append(img.getDescription()).append("\n");
-                    }
-                }
+            // 幻灯片整页截图视觉分析
+            String ss = slide.getScreenshotDescription();
+            if (ss != null && !ss.isBlank()) {
+                sb.append("截图分析：").append(ss).append("\n");
             }
         }
 

@@ -7,6 +7,7 @@ import cn.edu.zju.chen.model.Slide;
 import cn.edu.zju.chen.service.DeepSeekService;
 import cn.edu.zju.chen.service.EdgeTtsService;
 import cn.edu.zju.chen.service.ImageRecognitionService;
+import cn.edu.zju.chen.service.PptParserService;
 import cn.edu.zju.chen.service.PptTaskStore;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -33,6 +34,7 @@ public class NarrationController {
     private final EdgeTtsService edgeTtsService;
     private final ImageRecognitionService imageRecognitionService;
     private final PptTaskStore taskStore;
+    private final PptParserService pptParserService;
 
     @Operation(summary = "生成 AI 讲解稿", description = "传入幻灯片列表，调用 DeepSeek 生成讲解稿并异步合成语音。vision=false 跳过图片识别")
     @PostMapping("/{id}/narrate")
@@ -46,11 +48,19 @@ public class NarrationController {
         PptTask task = taskStore.findById(id);
         List<Slide> fullSlides = task.getSlides();
 
-        // 先识别所有幻灯片中的图片
+        // 截图分析：逐页渲染幻灯片，送视觉模型识别公式和图表
         if (vision) {
+            String filePath = task.getFilePath();
             for (Slide slide : fullSlides) {
-                if (slide.getImages() != null && !slide.getImages().isEmpty()) {
-                    imageRecognitionService.recognize(slide.getImages());
+                if (filePath != null) {
+                    try {
+                        String base64 = pptParserService.renderSlide(filePath, slide.getIndex());
+                        String desc = imageRecognitionService.analyzeScreenshot(base64);
+                        slide.setScreenshotDescription(desc);
+                        log.info("截图分析完成: slide {}", slide.getIndex());
+                    } catch (Exception e) {
+                        log.warn("截图分析失败 slide {}: {}", slide.getIndex(), e.getMessage());
+                    }
                 }
             }
         }
